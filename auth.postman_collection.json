@@ -1,0 +1,81 @@
+{
+  "info": {
+    "name": "Workbench local authentication",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "member",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer fixture-member"
+          }
+        ],
+        "url": "{{baseUrl}}/{{workspace}}/me"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP status\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Workspace\", () => pm.expect(pm.response.json().workspace).to.eql(pm.environment.get(\"workspace\")));",
+              "pm.test(\"Access\", () => pm.expect(pm.response.json().authenticated).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "anonymous",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/{{workspace}}/me"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP status\", () => pm.response.to.have.status(401));",
+              "pm.test(\"Workspace\", () => pm.expect(pm.response.json().workspace).to.eql(pm.environment.get(\"workspace\")));",
+              "pm.test(\"Access\", () => pm.expect(pm.response.json().authenticated).to.eql(false));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "expired",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer fixture-expired"
+          }
+        ],
+        "url": "{{baseUrl}}/{{workspace}}/me"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP status\", () => pm.response.to.have.status(401));",
+              "pm.test(\"Workspace\", () => pm.expect(pm.response.json().workspace).to.eql(pm.environment.get(\"workspace\")));",
+              "pm.test(\"Access\", () => pm.expect(pm.response.json().authenticated).to.eql(false));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
