@@ -1,0 +1,47 @@
+name: Workbench checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check both entry points and run the HTTP contract
+        run: |
+          set -eu
+          test -s README.md
+          test -s README.pt-BR.md
+          test -s LICENSE
+          python3 -B -m unittest discover -s tests -v
+          python3 -B workbench.py run --environment environments/local.postman_environment.json
+          python3 -B workbench.py run --environment environments/sandbox.postman_environment.json
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Block tracked local credentials without printing values
+        run: |
+          set -eu
+          python3 - <<'PY'
+          from pathlib import Path
+          import subprocess
+          paths = subprocess.check_output(['git','ls-files','-z']).decode().split('\0')
+          blocked = {'.env', '.env.local', 'id_rsa', 'id_ed25519', 'credentials.json'}
+          if any(Path(p).name in blocked or p.endswith(('.p12','.pfx')) for p in paths):
+              raise SystemExit('Review tracked credential files privately')
+          PY
+          if git grep -qIE -e '-----BEGIN ([A-Z0-9]+ )*PRIVATE KEY-----'; then
+            echo 'Possible private key; inspect locally and rotate if exposed'; exit 1
+          else
+            test "$?" -eq 1
+          fi
